@@ -1,0 +1,49 @@
+table_name|column_name|data_type|description|is_primary_key|is_foreign_key|reference_table
+Suppliers|supplier_id|INT|Unique identifier for supplier|Yes|No|
+Suppliers|supplier_name|VARCHAR|Name of the supplier|No|No|
+Suppliers|location|VARCHAR|City where supplier is located|No|No|
+Suppliers|contact_email|VARCHAR|Email of supplier|No|No|
+
+Products|product_id|INT|Unique identifier for product|Yes|No|
+Products|product_name|VARCHAR|Name of the product|No|No|
+Products|category|VARCHAR|Category of product (Electronics, Furniture, Clothing)|No|No|
+Products|unit_price|DECIMAL|Price per unit of product|No|No|
+
+Warehouses|warehouse_id|INT|Unique warehouse identifier|Yes|No|
+Warehouses|warehouse_name|VARCHAR|Name of warehouse|No|No|
+Warehouses|location|VARCHAR|City where warehouse is located|No|No|
+
+Customers|customer_id|INT|Unique customer identifier|Yes|No|
+Customers|customer_name|VARCHAR|Name of the customer|No|No|
+Customers|location|VARCHAR|City where customer is located|No|No|
+
+Inventory|inventory_id|INT|Unique inventory record ID|Yes|No|
+Inventory|product_id|INT|Reference to product|No|Yes|Products
+Inventory|warehouse_id|INT|Reference to warehouse|No|Yes|Warehouses
+Inventory|quantity|INT|Available stock quantity|No|No|
+
+Orders|order_id|INT|Unique order identifier|Yes|No|
+Orders|customer_id|INT|Reference to customer|No|Yes|Customers
+Orders|order_date|DATE|Date when order was placed|No|No|
+Orders|status|VARCHAR|Order status (Pending, Shipped, Delivered)|No|No|
+
+Order_Items|order_item_id|INT|Unique order item ID|Yes|No|
+Order_Items|order_id|INT|Reference to order|No|Yes|Orders
+Order_Items|product_id|INT|Reference to product|No|Yes|Products
+Order_Items|quantity|INT|Quantity of product in order|No|No|
+
+Shipments|shipment_id|INT|Unique shipment ID|Yes|No|
+Shipments|order_id|INT|Reference to order|No|Yes|Orders
+Shipments|shipment_date|DATE|Date when shipment was sent|No|No|
+Shipments|delivery_date|DATE|Date when shipment was delivered|No|No|
+Shipments|status|VARCHAR|Shipment status (In Transit, Delivered)|No|No|
+
+Purchase_Orders|po_id|INT|Unique purchase order ID|Yes|No|
+Purchase_Orders|supplier_id|INT|Reference to supplier|No|Yes|Suppliers
+Purchase_Orders|order_date|DATE|Date when purchase order was created|No|No|
+Purchase_Orders|status|VARCHAR|Purchase order status (Pending, Received)|No|No|
+
+PO_Items|po_item_id|INT|Unique purchase order item ID|Yes|No|
+PO_Items|po_id|INT|Reference to purchase order|No|Yes|Purchase_Orders
+PO_Items|product_id|INT|Reference to product|No|Yes|Products
+PO_Items|quantity|INT|Quantity ordered from supplier|No|No|

@@ -1,0 +1,10 @@
+langchain-google-genai
+langchain
+langgraph
+langchain-chroma
+sqlalchemy
+pyodbc
+pydantic
+chromadb
+python-dotenv
+pandas
