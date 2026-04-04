@@ -1,292 +1,51 @@
-# Supply Chain Database Schema (SQL Server)
+# LangGraph Text-to-SQL Supply Chain Chatbot
 
-## 1. Create Database
+This repository contains a full Multi-Agent Langgraph framework designed to transform natural language into SQL Server queries. It uses a Vector Database to securely and privately map intents without sharing your entire schema context!
 
-```sql
-CREATE DATABASE SupplyChain;
-GO
+## Prerequisites
 
-USE SupplyChain;
-GO
-```
+1. Python 3.11+
+2. A running SQL Server Instance. You will need to manually create a database first if it doesn't exist (e.g. `CREATE DATABASE SupplyChain`). The setup script only drops/creates specific tables *inside* the DB you configure.
+3. Your Google Gemini API Key.
 
 ---
 
-## 2. Create Tables
+## Steps to Run the Application
 
-### Suppliers
+### 1. Configure the Environment
+- Copy or navigate to the `.env` file in the root directory.
+- Update `GOOGLE_API_KEY` to your Gemini API Key.
+- Update `SQL_SERVER_CONNECTION_STRING` with your SQLAlchemy string mimicking standard PyODBC connection (e.g., `mssql+pyodbc://USER:PASS@SERVER/SupplyChain?driver=ODBC+Driver+17+for+SQL+Server`).
 
-```sql
-CREATE TABLE Suppliers (
-    supplier_id INT PRIMARY KEY,
-    supplier_name VARCHAR(100),
-    location VARCHAR(100),
-    contact_email VARCHAR(100)
-);
+### 2. Install Packages
+```bash
+pip install -r requirements.txt
 ```
 
-### Products
-
-```sql
-CREATE TABLE Products (
-    product_id INT PRIMARY KEY,
-    product_name VARCHAR(100),
-    category VARCHAR(50),
-    unit_price DECIMAL(10,2)
-);
+### 3. Setup Your Database (Dummy Data)
+If you want to use the included test set of Supply Chain Dummy data, run the setup script. This script will build 10 interconnected tables like Suppliers, Products, and Shipments directly into your SQL Server and insert 40 rows of placeholder data.
+```bash
+python setup_database.py
 ```
+> **Warning**: Keep in mind that `setup_database.py` drops and deletes these specific tables before recreating them! Do not use this over your production database table names.
 
-### Warehouses
-
-```sql
-CREATE TABLE Warehouses (
-    warehouse_id INT PRIMARY KEY,
-    warehouse_name VARCHAR(100),
-    location VARCHAR(100)
-);
+### 4. Setup Your Chroma Vector Store
+To avoid flooding the Gemini Context window with irrelevant tables on every request, we store the CSV schema locally. Initialize the DB:
+```bash
+python setup_vector_db.py
 ```
+> Wait until you see `Ingestion complete. Chroma DB is ready.`
 
-### Customers
-
-```sql
-CREATE TABLE Customers (
-    customer_id INT PRIMARY KEY,
-    customer_name VARCHAR(100),
-    location VARCHAR(100)
-);
+### 5. Chat with your Database!
+Start the Langgraph multi-agent workflow CLI:
+```bash
+python main.py
 ```
+You will enter a chatbot loop where you can ask questions like:
+- *"Who are the suppliers located in Pune?"*
+- *"Count total inventory quantity per warehouse"*
+- *"Which products have a category of Electronics?"*
 
-### Inventory
+The system will stream its inner thoughts out loud to the terminal so you can witness the process of understanding your intent, isolating tables, and generating verified `T-SQL`.
 
-```sql
-CREATE TABLE Inventory (
-    inventory_id INT PRIMARY KEY,
-    product_id INT,
-    warehouse_id INT,
-    quantity INT,
-    FOREIGN KEY (product_id) REFERENCES Products(product_id),
-    FOREIGN KEY (warehouse_id) REFERENCES Warehouses(warehouse_id)
-);
-```
-
-### Orders
-
-```sql
-CREATE TABLE Orders (
-    order_id INT PRIMARY KEY,
-    customer_id INT,
-    order_date DATE,
-    status VARCHAR(50),
-    FOREIGN KEY (customer_id) REFERENCES Customers(customer_id)
-);
-```
-
-### Order_Items
-
-```sql
-CREATE TABLE Order_Items (
-    order_item_id INT PRIMARY KEY,
-    order_id INT,
-    product_id INT,
-    quantity INT,
-    FOREIGN KEY (order_id) REFERENCES Orders(order_id),
-    FOREIGN KEY (product_id) REFERENCES Products(product_id)
-);
-```
-
-### Shipments
-
-```sql
-CREATE TABLE Shipments (
-    shipment_id INT PRIMARY KEY,
-    order_id INT,
-    shipment_date DATE,
-    delivery_date DATE,
-    status VARCHAR(50),
-    FOREIGN KEY (order_id) REFERENCES Orders(order_id)
-);
-```
-
-### Purchase_Orders
-
-```sql
-CREATE TABLE Purchase_Orders (
-    po_id INT PRIMARY KEY,
-    supplier_id INT,
-    order_date DATE,
-    status VARCHAR(50),
-    FOREIGN KEY (supplier_id) REFERENCES Suppliers(supplier_id)
-);
-```
-
-### PO_Items
-
-```sql
-CREATE TABLE PO_Items (
-    po_item_id INT PRIMARY KEY,
-    po_id INT,
-    product_id INT,
-    quantity INT,
-    FOREIGN KEY (po_id) REFERENCES Purchase_Orders(po_id),
-    FOREIGN KEY (product_id) REFERENCES Products(product_id)
-);
-```
-
----
-
-## 3. Insert Data (40 Rows Each)
-
-### Suppliers
-
-```sql
-INSERT INTO Suppliers
-SELECT
-    id,
-    CONCAT('Supplier_', id),
-    CASE WHEN id % 3 = 0 THEN 'Pune'
-         WHEN id % 3 = 1 THEN 'Mumbai'
-         ELSE 'Delhi' END,
-    CONCAT('supplier', id, '@mail.com')
-FROM (
-    SELECT TOP 40 ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS id
-    FROM sys.objects
-) s;
-```
-
-### Products
-
-```sql
-INSERT INTO Products
-SELECT
-    id + 100,
-    CONCAT('Product_', id),
-    CASE WHEN id % 3 = 0 THEN 'Electronics'
-         WHEN id % 3 = 1 THEN 'Furniture'
-         ELSE 'Clothing' END,
-    (id * 100) + 500
-FROM (
-    SELECT TOP 40 ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS id
-    FROM sys.objects
-) p;
-```
-
-### Warehouses
-
-```sql
-INSERT INTO Warehouses
-SELECT
-    id,
-    CONCAT('Warehouse_', id),
-    CASE WHEN id % 2 = 0 THEN 'Pune' ELSE 'Mumbai' END
-FROM (
-    SELECT TOP 40 ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS id
-    FROM sys.objects
-) w;
-```
-
-### Customers
-
-```sql
-INSERT INTO Customers
-SELECT
-    id,
-    CONCAT('Customer_', id),
-    CASE WHEN id % 2 = 0 THEN 'Pune' ELSE 'Bangalore' END
-FROM (
-    SELECT TOP 40 ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS id
-    FROM sys.objects
-) c;
-```
-
-### Inventory
-
-```sql
-INSERT INTO Inventory
-SELECT
-    id,
-    (id % 40) + 101,
-    (id % 40) + 1,
-    (id * 5) % 200 + 10
-FROM (
-    SELECT TOP 40 ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS id
-    FROM sys.objects
-) i;
-```
-
-### Orders
-
-```sql
-INSERT INTO Orders
-SELECT
-    id + 1000,
-    (id % 40) + 1,
-    DATEADD(DAY, -id, GETDATE()),
-    CASE WHEN id % 3 = 0 THEN 'Shipped'
-         WHEN id % 3 = 1 THEN 'Pending'
-         ELSE 'Delivered' END
-FROM (
-    SELECT TOP 40 ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS id
-    FROM sys.objects
-) o;
-```
-
-### Order_Items
-
-```sql
-INSERT INTO Order_Items
-SELECT
-    ROW_NUMBER() OVER (ORDER BY o.order_id),
-    o.order_id,
-    (ROW_NUMBER() OVER (ORDER BY o.order_id) % 40) + 101,
-    (ROW_NUMBER() OVER (ORDER BY o.order_id) % 5) + 1
-FROM Orders o;
-```
-
-### Shipments
-
-```sql
-INSERT INTO Shipments
-SELECT
-    ROW_NUMBER() OVER (ORDER BY o.order_id),
-    o.order_id,
-    DATEADD(DAY, -5, o.order_date),
-    DATEADD(DAY, 2, o.order_date),
-    CASE WHEN o.order_id % 2 = 0 THEN 'Delivered' ELSE 'In Transit' END
-FROM Orders o;
-```
-
-### Purchase_Orders
-
-```sql
-INSERT INTO Purchase_Orders
-SELECT
-    id,
-    (id % 40) + 1,
-    DATEADD(DAY, -id, GETDATE()),
-    CASE WHEN id % 2 = 0 THEN 'Received' ELSE 'Pending' END
-FROM (
-    SELECT TOP 40 ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS id
-    FROM sys.objects
-) po;
-```
-
-### PO_Items
-
-```sql
-INSERT INTO PO_Items
-SELECT
-    ROW_NUMBER() OVER (ORDER BY po.po_id),
-    po.po_id,
-    (ROW_NUMBER() OVER (ORDER BY po.po_id) % 40) + 101,
-    (ROW_NUMBER() OVER (ORDER BY po.po_id) % 10) + 5
-FROM Purchase_Orders po;
-```
-
----
-
-## 4. Notes
-
-* All foreign key relationships are maintained
-* Data is generated dynamically using system tables
-* Suitable for NL-to-SQL chatbot testing (LangGraph)
-* Supports joins, aggregations, and analytics queries
+Enjoy your new text-to-SQL architecture!
