@@ -8,3 +8,7 @@ pydantic
 chromadb
 python-dotenv
 pandas
+fastapi
+uvicorn
+streamlit
+requests

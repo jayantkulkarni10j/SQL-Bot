@@ -36,16 +36,18 @@ python setup_vector_db.py
 ```
 > Wait until you see `Ingestion complete. Chroma DB is ready.`
 
-### 5. Chat with your Database!
-Start the Langgraph multi-agent workflow CLI:
+### 5. Start the Web Architecture!
+We have transitioned from a CLI to a modern Client-Server web architecture.
+
+**Terminal 1 (Backend API):**
+Start the FastAPI server which wraps the Langgraph engine:
 ```bash
-python main.py
+uvicorn api:app --reload
 ```
-You will enter a chatbot loop where you can ask questions like:
-- *"Who are the suppliers located in Pune?"*
-- *"Count total inventory quantity per warehouse"*
-- *"Which products have a category of Electronics?"*
 
-The system will stream its inner thoughts out loud to the terminal so you can witness the process of understanding your intent, isolating tables, and generating verified `T-SQL`.
-
-Enjoy your new text-to-SQL architecture!
+**Terminal 2 (Frontend UI):**
+Start the Streamlit conversational interface:
+```bash
+streamlit run app.py
+```
+This will open a web browser at `localhost:8501`. You can now ask questions in natural language and instantly see the generated SQL alongside the conversational response!
