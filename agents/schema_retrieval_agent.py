@@ -9,5 +9,5 @@ def schema_retrieval_node(state: GraphState) -> dict:
     search_query = f"{state['question']} {state['intent']}"
     
     # Retrieve top 4 most relevant tables
-    schema_context = retrieve_schema_context(search_query, k=4)
+    schema_context = retrieve_schema_context(search_query, k=2)
     return {"schema_context": schema_context}
